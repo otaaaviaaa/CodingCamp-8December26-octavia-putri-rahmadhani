@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense &amp; Budget Visualizer</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-wrapper">
+
+    <!-- ── Header ─────────────────────────── -->
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <h1 class="app-title">Expense &amp; Budget</h1>
+          <p class="app-subtitle">Visualizer</p>
+        </div>
+        <!-- Feature 5: Dark/Light toggle -->
+        <button class="btn-theme" id="themeToggle" aria-label="Toggle tema">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── Balance Card ───────────────────── -->
+    <section class="balance-card card">
+      <p class="balance-label" id="balanceLabel">Total Pengeluaran</p>
+      <p class="balance-amount" id="totalAmount">Rp 0</p>
+      <p class="balance-count" id="txCount">0 transaksi</p>
+      <!-- Feature 4: over-limit warning badge -->
+      <p class="limit-warning" id="limitWarning" hidden>
+        ⚠️ Melampaui batas pengeluaran!
+      </p>
+    </section>
+
+    <!-- ── Feature 4: Spending Limit ─────── -->
+    <section class="limit-card card">
+      <h2 class="section-title">Batas Pengeluaran</h2>
+      <div class="limit-row">
+        <div class="form-group limit-input-group">
+          <label for="limitInput">Limit (Rp)</label>
+          <input type="number" id="limitInput" placeholder="e.g. 500000" min="0" step="1000" />
+        </div>
+        <button class="btn-set-limit" id="setLimitBtn">Set</button>
+      </div>
+      <p class="limit-status" id="limitStatus"></p>
+    </section>
+
+    <!-- ── Feature 2: Monthly Summary ────── -->
+    <section class="summary-card card">
+      <h2 class="section-title">Ringkasan Bulanan</h2>
+      <div class="summary-controls">
+        <select id="monthFilter" class="ctrl-select">
+          <option value="all">Semua Bulan</option>
+        </select>
+      </div>
+      <div class="summary-stats" id="summaryStats">
+        <!-- injected by JS -->
+      </div>
+    </section>
+
+    <!-- ── Input Form ─────────────────────── -->
+    <section class="form-card card">
+      <h2 class="section-title">Tambah Transaksi</h2>
+      <form id="txForm" novalidate>
+        <div class="form-group">
+          <label for="itemName">Nama Item</label>
+          <input type="text" id="itemName" placeholder="e.g. Makan Siang"
+                 autocomplete="off" maxlength="60" />
+          <span class="field-error" id="nameError"></span>
+        </div>
+        <div class="form-group">
+          <label for="amount">Nominal (Rp)</label>
+          <input type="number" id="amount" placeholder="e.g. 25000" min="1" step="1" />
+          <span class="field-error" id="amountError"></span>
+        </div>
+        <div class="form-group">
+          <label for="category">Kategori</label>
+          <select id="category">
+            <option value="">-- Pilih Kategori --</option>
+            <option value="Food">🍔 Food</option>
+            <option value="Transport">🚗 Transport</option>
+            <option value="Fun">🎮 Fun</option>
+            <option value="Health">💊 Health</option>
+            <option value="Shopping">🛍️ Shopping</option>
+            <option value="Bills">💡 Bills</option>
+            <option value="Other">📦 Other</option>
+            <!-- Feature 1: custom categories appended here by JS -->
+          </select>
+          <span class="field-error" id="categoryError"></span>
+        </div>
+        <button type="submit" class="btn-add">
+          <span class="btn-icon">＋</span> Tambahkan
+        </button>
+      </form>
+
+      <!-- Feature 1: Add custom category -->
+      <div class="custom-cat-section">
+        <button class="btn-link" id="toggleCustomCat">＋ Tambah kategori kustom</button>
+        <div class="custom-cat-form" id="customCatForm" hidden>
+          <div class="custom-cat-row">
+            <input type="text" id="customCatName" class="custom-cat-input"
+                   placeholder="Nama kategori" maxlength="30" />
+            <button class="btn-add-cat" id="addCustomCatBtn">Tambah</button>
+          </div>
+          <span class="field-error" id="customCatError"></span>
+          <!-- List of existing custom categories -->
+          <ul class="custom-cat-list" id="customCatList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Chart ──────────────────────────── -->
+    <section class="chart-card card">
+      <h2 class="section-title">Distribusi per Kategori</h2>
+      <div class="chart-container" id="chartContainer">
+        <canvas id="pieChart"></canvas>
+      </div>
+      <p class="chart-empty" id="chartEmpty">Belum ada transaksi.</p>
+    </section>
+
+    <!-- ── Transaction List ───────────────── -->
+    <section class="list-card card">
+      <div class="list-header">
+        <h2 class="section-title">Daftar Transaksi</h2>
+        <button class="btn-clear" id="clearAllBtn" title="Hapus semua">Hapus Semua</button>
+      </div>
+
+      <!-- Feature 3: Sort controls -->
+      <div class="sort-row">
+        <span class="sort-label">Urutkan:</span>
+        <div class="sort-buttons">
+          <button class="btn-sort active" data-sort="date">Terbaru</button>
+          <button class="btn-sort" data-sort="amount-desc">Nominal ↓</button>
+          <button class="btn-sort" data-sort="amount-asc">Nominal ↑</button>
+          <button class="btn-sort" data-sort="category">Kategori</button>
+        </div>
+      </div>
+
+      <ul class="tx-list" id="txList"></ul>
+      <p class="list-empty" id="listEmpty">Belum ada transaksi.</p>
+    </section>
+
+  </div><!-- /.app-wrapper -->
+
+  <script src="js/app.js"></script>
+</body>
+</html>
